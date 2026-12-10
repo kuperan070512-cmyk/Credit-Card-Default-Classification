@@ -29,3 +29,12 @@ The following classification models will be investigated:
 
 # Software:
 - RStudio
+
+# Data Quality Checks:
+- Total observations: 30,000
+- Total columns: 25
+- Missing values: 0
+- Duplicated observations: 0
+- Duplicated IDs: 0
+
+  
