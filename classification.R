@@ -150,4 +150,61 @@ summary(credit_clean)
 table(credit_clean$default)
 prop.table(table(credit_clean$default)) * 100
 
+# Section 5: SPLITTING THE DATASET
+
+set.seed(6100)
+
+# Separating the observations by default status
+
+no_default <- which(credit_clean$default == 0)
+default <- which(credit_clean$default == 1)
+
+# Randomly shuffling observations
+
+no_default <- sample(no_default)
+default <- sample(default)
+
+# Training indices
+
+train_index <- c(no_default[1:14018],
+default[1:3982])
+
+# Validation indices
+
+validation_index <- c(no_default[14019:18691],
+default[3983:5309])
+
+# Testing indices
+
+test_index <- c(no_default[18692:23364],
+default[5310:6636])
+
+# Creating the data sets
+
+train <- credit_clean[train_index, ]
+validation <- credit_clean[validation_index, ]
+test <- credit_clean[test_index, ]
+
+# Check the dimensions 
+
+dim(train)
+dim(validation)
+dim(test)
+
+# Check the class distributions 
+
+prop.table(table(train$default)) * 100
+prop.table(table(validation$default)) * 100
+prop.table(table(test$default)) * 100
+
+# Check for overlapping observations
+
+length(intersect(train_index, validation_index))
+length(intersect(train_index, test_index))
+length(intersect(validation_index, test_index))
+
+# Check total number of observations
+
+nrow(train) + nrow(validation) + nrow(test)
+
 
