@@ -305,3 +305,79 @@ identity.col = "green3",
 identity.lty = 2)
 
 options(scipen = 999)
+
+library(MASS)
+
+# Section 7: LINEAR DISCRIMINANT ANALYSIS
+
+# Fit LDA model
+
+lda_model <- lda(default ~ .,  data = train)
+lda_model
+
+# Predict using validation data
+
+lda_predictions <- predict(lda_model, newdata = validation)
+
+# Predicted probabilities of default
+
+lda_prob <- lda_predictions$posterior[, 2]
+head(lda_prob)
+
+# Predicted classes
+
+lda_pred <- lda_predictions$class
+
+# LDA confusion matrix
+
+lda_cm <- table(Actual = validation$default, Predicted = lda_pred)
+lda_cm
+
+# Extract confusion matrix values
+
+TN <- lda_cm[1, 1]
+FP <- lda_cm[1, 2]
+FN <- lda_cm[2, 1]
+TP <- lda_cm[2, 2]
+
+# Accuracy
+
+lda_accuracy <- (TP + TN) / sum(lda_cm)
+
+# Sensitivity
+
+lda_sensitivity <- TP / (TP + FN)
+
+# Specificity
+
+lda_specificity <- TN / (TN + FP)
+
+# Balanced accuracy
+
+lda_balanced <- (lda_sensitivity + lda_specificity) / 2
+
+# Display results as percentages
+
+round(lda_accuracy * 100, 2)
+round(lda_sensitivity * 100, 2)
+round(lda_specificity * 100, 2)
+round(lda_balanced * 100, 2)
+
+# ROC curve and AUC
+
+lda_roc <- roc(validation$default,  lda_prob, levels = c("0", "1"), direction = "<")
+lda_auc <- auc(lda_roc)
+lda_auc
+
+# Plot ROC curve
+
+plot(lda_roc,
+main = "ROC Curve for LDA",
+col = "darkblue",
+lwd = 2,
+legacy.axes = TRUE,
+print.auc = TRUE,
+identity = TRUE,
+identity.col = "green",
+identity.lty = 2)
+
