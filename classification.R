@@ -5,7 +5,6 @@ set.seed(6100)
 # Section 2: IMPORT AND DATA QUALITY CHECKS
 
 credit <- read.csv("credit.csv")
-
 head(credit)
 dim(credit)
 names(credit)
@@ -25,12 +24,15 @@ sum(duplicated(credit$ID))
 # Section 3: EXPLORATORY DATA ANALYSIS
 
 # Renaming response variable
+
 names(credit)[25] <- "default"
 
 # Frequency table
+
 table(credit$default)
 
 # Percentage distribution
+
 prop.table(table(credit$default)) * 100
 
 # Bar chart of default status
@@ -63,6 +65,7 @@ names = c("No Default", "Default"),
 col = c("blue4", "pink"),
 xlab = "Default Status",
 ylab = "Age (Years)")
+
 # Repayment history and default status
 
 repayment_table <- table(credit$PAY_0, credit$default)
@@ -90,3 +93,61 @@ col = c("brown", "yellow"),
 legend.text = c("No Default", "Default"),
 args.legend = list(x = "topright", cex = 0.8),
 ylim = c(0, 1.25))
+
+# Section 4: DATA PREPARATION
+
+# Creating a copy of the original data set
+
+credit_clean <- credit
+
+# Remove the ID variable
+
+credit_clean$ID <- NULL
+
+# Check dimensions
+
+dim(credit_clean)
+
+# Check variable names
+
+names(credit_clean)
+
+# Check original categories
+
+table(credit_clean$EDUCATION)
+table(credit_clean$MARRIAGE)
+
+# Re code education categories
+
+credit_clean$EDUCATION[credit_clean$EDUCATION %in% c(0, 5, 6)] <- 4
+
+# Re code marriage categories
+
+credit_clean$MARRIAGE[credit_clean$MARRIAGE == 0] <- 3
+
+# Checking updated categories
+
+table(credit_clean$EDUCATION)
+table(credit_clean$MARRIAGE)
+
+# Converting categorical variables into factors
+
+credit_clean$SEX <- as.factor(credit_clean$SEX)
+credit_clean$EDUCATION <- as.factor(credit_clean$EDUCATION)
+credit_clean$MARRIAGE <- as.factor(credit_clean$MARRIAGE)
+credit_clean$PAY_0 <- as.factor(credit_clean$PAY_0)
+credit_clean$default <- as.factor(credit_clean$default)
+
+# Checking the updated data structure
+
+str(credit_clean)
+
+# Final data preparation checks
+
+dim(credit_clean)
+sum(is.na(credit_clean))
+summary(credit_clean)
+table(credit_clean$default)
+prop.table(table(credit_clean$default)) * 100
+
+
