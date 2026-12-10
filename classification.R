@@ -381,3 +381,164 @@ identity = TRUE,
 identity.col = "green",
 identity.lty = 2)
 
+install.packages(c("rpart", "rpart.plot"))
+
+library(rpart)
+library(rpart.plot)
+
+# Section 8: DECISION TREE
+
+# Fit decision tree model
+
+set.seed(6100)
+
+tree_model <- rpart(default ~ .,  data = train, method = "class")
+
+# View decision tree
+
+tree_model
+
+# Check complexity parameters
+
+printcp(tree_model)
+
+# Plot decision tree
+
+rpart.plot(tree_model,
+main = "Decision Tree for Credit Card Default",
+type = 2,
+extra = 104,
+fallen.leaves = TRUE,
+box.palette = "Blues")
+
+# Predict default probabilities
+
+tree_prob <- predict(tree_model, newdata = validation, type = "prob")[, 2]
+head(tree_prob)
+
+# Predict classes
+
+tree_pred <- predict(tree_model,  newdata = validation, type = "class")
+
+# Confusion matrix
+
+tree_cm <- table(Actual = validation$default, Predicted = tree_pred)
+tree_cm
+
+# Extract confusion matrix values
+
+TN <- tree_cm[1, 1]
+FP <- tree_cm[1, 2]
+FN <- tree_cm[2, 1]
+TP <- tree_cm[2, 2]
+
+# Accuracy
+
+tree_accuracy <- (TP + TN) / sum(tree_cm)
+
+# Sensitivity
+
+tree_sensitivity <- TP / (TP + FN)
+
+# Specificity
+
+tree_specificity <- TN / (TN + FP)
+
+# Balanced accuracy
+
+tree_balanced <- (tree_sensitivity + tree_specificity) / 2
+
+# Display results as percentages
+
+round(tree_accuracy * 100, 2)
+round(tree_sensitivity * 100, 2)
+round(tree_specificity * 100, 2)
+round(tree_balanced * 100, 2)
+
+# ROC curve and AUC
+
+tree_roc <- roc(validation$default, tree_prob, levels = c("0", "1"), direction = "<")
+tree_auc <- auc(tree_roc)
+tree_auc
+
+# Plot ROC curve
+
+plot(tree_roc,
+ main = "ROC Curve for Decision Tree",
+col = "darkred",
+lwd = 2,
+legacy.axes = TRUE,
+print.auc = TRUE,
+identity = TRUE,
+identity.col = "green",
+identity.lty = 2)
+
+# Adjust decision tree complexity
+
+set.seed(6100)
+tree_tuned <- rpart(default ~ ., data = train, method = "class", control = rpart.control(cp = 0.001))
+
+# Check complexity parameters
+
+printcp(tree_tuned)
+
+# Plot adjusted decision tree
+
+rpart.plot(tree_tuned,
+main = "Adjusted Decision Tree",
+type = 2,
+extra = 104,
+fallen.leaves = TRUE,
+box.palette = "Blues")
+
+# Predicted probabilities
+
+tuned_prob <- predict(tree_tuned, newdata = validation, type = "prob")[, 2]
+
+# Predicted classes
+
+tuned_pred <- predict(tree_tuned, newdata = validation, type = "class")
+
+# Confusion matrix
+
+tuned_cm <- table(Actual = validation$default, Predicted = tuned_pred)
+tuned_cm
+
+# Calculate AUC
+
+tuned_roc <- roc(validation$default, tuned_prob, levels = c("0", "1"), direction = "<")
+auc(tuned_roc)
+
+# Extract confusion matrix values
+
+TN <- tuned_cm[1, 1]
+FP <- tuned_cm[1, 2]
+FN <- tuned_cm[2, 1]
+TP <- tuned_cm[2, 2]
+
+# Performance metrics
+
+tuned_accuracy <- (TP + TN) / sum(tuned_cm)
+tuned_sensitivity <- TP / (TP + FN)
+tuned_specificity <- TN / (TN + FP)
+tuned_balanced <- (tuned_sensitivity +  tuned_specificity) / 2
+
+# Display results
+
+round(tuned_accuracy * 100, 2)
+round(tuned_sensitivity * 100, 2)
+round(tuned_specificity * 100, 2)
+round(tuned_balanced * 100, 2)
+auc(tuned_roc)
+
+# Plot adjusted decision tree ROC curve
+
+plot(tuned_roc,
+main = "ROC Curve for Adjusted Decision Tree",
+col = "darkred",
+lwd = 2,
+legacy.axes = TRUE,
+print.auc = TRUE,
+identity = TRUE,
+identity.col = "green",
+identity.lty = 2)
