@@ -207,4 +207,101 @@ length(intersect(validation_index, test_index))
 
 nrow(train) + nrow(validation) + nrow(test)
 
+# Section 6: LOGISTIC REGRESSION
 
+# Fitting logistic regression model
+
+logistic_model <- glm(default ~ ., data = train, family = binomial)
+
+# Model summary
+
+summary(logistic_model)
+
+# Check the model convergence
+
+logistic_model$converged
+
+# Calculate odds ratios
+
+odds_ratios <- exp(coef(logistic_model))
+round(odds_ratios, 4)
+
+# Extract the statistically significant coefficients
+
+logistic_summary <- summary(logistic_model)$coefficients
+logistic_summary[logistic_summary[, 4] < 0.05, ]
+drop1(logistic_model, test = "Chisq")
+
+# Predict probabilities using validation data
+
+logistic_prob <- predict(logistic_model, newdata = validation, type = "response")
+
+# View first six predicted probabilities
+
+head(logistic_prob)
+
+# Summary of predicted probabilities
+
+summary(logistic_prob)
+
+# Convert probabilities into predicted classes
+
+logistic_pred <- ifelse(logistic_prob >= 0.5, 1, 0)
+
+# Confusion matrix
+
+logistic_cm <- table(Actual = validation$default, Predicted = logistic_pred)
+logistic_cm
+
+# Extract confusion matrix values
+
+TN <- logistic_cm[1, 1]
+FP <- logistic_cm[1, 2]
+FN <- logistic_cm[2, 1]
+TP <- logistic_cm[2, 2]
+
+# Accuracy
+
+logistic_accuracy <- (TP + TN) / sum(logistic_cm)
+
+# Sensitivity
+
+logistic_sensitivity <- TP / (TP + FN)
+
+# Specificity
+
+logistic_specificity <- TN / (TN + FP)
+
+# Balanced accuracy
+
+logistic_balanced <- (logistic_sensitivity + logistic_specificity) / 2
+
+# Display results as percentages
+
+round(logistic_accuracy * 100, 2)
+round(logistic_sensitivity * 100, 2)
+round(logistic_specificity * 100, 2)
+round(logistic_balanced * 100, 2)
+
+install.packages("pROC")
+library(pROC)
+
+# ROC curve and AUC
+
+logistic_roc <- roc(validation$default, logistic_prob, levels = c("0", "1"), direction = "<")
+logistic_auc <- auc(logistic_roc)
+logistic_auc
+
+# Plot ROC curve
+
+plot(logistic_roc,
+main = "ROC Curve for Logistic Regression",
+col = "maroon",
+lwd = 2,
+legacy.axes = TRUE,
+print.auc = TRUE,
+identity = TRUE,
+identity.col = "green3",
+identity.lty = 2)
+
+options(scipen = 999)
