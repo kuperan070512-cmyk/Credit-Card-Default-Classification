@@ -718,3 +718,228 @@ round(dnn_sensitivity * 100, 2)
 round(dnn_specificity * 100, 2)
 round(dnn_balanced * 100, 2)
 round(as.numeric(dnn_auc), 4)
+
+# Section 10: FINAL MODEL EVALUATION
+
+# Logistic regression
+
+logistic_test_prob <- predict(logistic_model, newdata = test, type = "response")
+logistic_test_pred <- ifelse(logistic_test_prob >= 0.5, 1, 0)
+
+# Linear discriminant analysis
+
+lda_test <- predict(lda_model, newdata = test)
+lda_test_prob <- lda_test$posterior[, 2]
+lda_test_pred <- lda_test$class
+
+# Adjusted decision tree
+
+tree_test_prob <- predict(tree_tuned, newdata = test, type = "prob")[, 2]
+tree_test_pred <- ifelse(tree_test_prob >= 0.5, 1, 0)
+
+# Save predictions
+
+classical_predictions <- data.frame( Actual = y_test,
+Logistic = logistic_test_prob, LDA = lda_test_prob, Decision_Tree = tree_test_prob)
+write.csv(classical_predictions, "classical_predictions.csv", row.names = FALSE)
+dim(classical_predictions)
+sum(is.na(classical_predictions))
+
+# Deep neural network
+
+dnn_test_prob <- as.numeric( predict(dnn_model, x_test_scaled, batch_size = 64, verbose = 0))
+
+# Save neural network predictions
+
+saveRDS(dnn_test_prob, "dnn_test_predictions.rds")
+
+# Predicted classes
+
+dnn_test_pred <- ifelse(dnn_test_prob >= 0.5, 1, 0)
+length(dnn_test_prob)
+sum(is.na(dnn_test_prob))
+
+# Final confusion matrices
+
+# Logistic regression
+
+logistic_test_cm <- table(Actual = test$default, Predicted = logistic_test_pred)
+logistic_test_cm
+
+# Linear discriminant analysis
+
+lda_test_cm <- table(Actual = test$default, Predicted = lda_test_pred)
+lda_test_cm
+
+# Decision tree
+
+tree_test_cm <- table(Actual = test$default, Predicted = tree_test_pred)
+tree_test_cm
+
+# Deep neural network
+
+dnn_test_cm <- table(Actual = y_test, Predicted = dnn_test_pred)
+dnn_test_cm
+
+# Function to calculate performance metrics
+
+performance <- function(cm) {
+TN <- cm[1, 1]
+FP <- cm[1, 2]
+FN <- cm[2, 1]
+TP <- cm[2, 2]
+accuracy <- (TP + TN) / sum(cm)
+sensitivity <- TP / (TP + FN)
+specificity <- TN / (TN + FP)
+balanced_accuracy <- (sensitivity + specificity) / 2
+return(c(Accuracy = accuracy,
+Sensitivity = sensitivity,
+Specificity = specificity,
+Balanced_Accuracy = balanced_accuracy))}
+
+# Calculate results for each model
+
+logistic_results <- performance(logistic_test_cm)
+lda_results <- performance(lda_test_cm)
+tree_results <- performance(tree_test_cm)
+dnn_results <- performance(dnn_test_cm)
+
+# Display percentages
+
+round(logistic_results * 100, 2)
+round(lda_results * 100, 2)
+round(tree_results * 100, 2)
+round(dnn_results * 100, 2)
+
+# Calculate ROC curves using testing data
+
+logistic_test_roc <- roc(y_test, logistic_test_prob, levels = c(0, 1), direction = "<")
+lda_test_roc <- roc(y_test, lda_test_prob, levels = c(0, 1), direction = "<")
+tree_test_roc <- roc(y_test, tree_test_prob, levels = c(0, 1), direction = "<")
+dnn_test_roc <- roc(y_test, dnn_test_prob, levels = c(0, 1), direction = "<")
+
+# Calculate AUC values
+
+logistic_test_auc <- as.numeric(auc(logistic_test_roc))
+lda_test_auc <- as.numeric(auc(lda_test_roc))
+tree_test_auc <- as.numeric(auc(tree_test_roc))
+dnn_test_auc <- as.numeric(auc(dnn_test_roc))
+
+# Display AUC values
+
+round(logistic_test_auc, 4)
+round(lda_test_auc, 4)
+round(tree_test_auc, 4)
+round(dnn_test_auc, 4)
+
+# Create model comparison table
+
+model_comparison <- data.frame(
+Model = c("Logistic Regression",
+"LDA",
+"Decision Tree",
+"Deep Neural Network"),
+Accuracy = round(c(logistic_results[1],
+lda_results[1],
+tree_results[1],
+dnn_results[1]) * 100, 2),
+Sensitivity = round(c(logistic_results[2],
+lda_results[2],
+tree_results[2],
+dnn_results[2]) * 100, 2),
+Specificity = round(c(logistic_results[3],
+lda_results[3],
+tree_results[3],
+dnn_results[3]) * 100, 2),
+Balanced_Accuracy = round(c(logistic_results[4],
+lda_results[4],
+tree_results[4],
+dnn_results[4]) * 100, 2),
+AUC = round(c(logistic_test_auc,
+lda_test_auc,
+tree_test_auc,
+dnn_test_auc), 4))
+
+# Display comparison table
+
+model_comparison
+
+# Save comparison table
+
+write.csv(model_comparison,
+"model_comparison.csv",
+row.names = FALSE)
+
+# Combined ROC curves for all four models
+
+plot(1 - logistic_test_roc$specificities,
+logistic_test_roc$sensitivities,
+type = "l",
+col = "purple",
+lwd = 2,
+main = "ROC Curve Comparison",
+xlab = "1 - Specificity",
+ylab = "Sensitivity",
+xlim = c(0, 1),
+ylim = c(0, 1))
+
+# LDA
+
+lines(1 - lda_test_roc$specificities,
+lda_test_roc$sensitivities,
+col = "darkblue",
+lwd = 2)
+
+# Decision tree
+
+lines(1 - tree_test_roc$specificities,
+tree_test_roc$sensitivities,
+col = "darkred",
+lwd = 2)
+
+# Deep neural network
+
+lines(1 - dnn_test_roc$specificities,
+dnn_test_roc$sensitivities,
+col = "darkgreen",
+lwd = 2)
+
+# Reference line
+
+abline(a = 0, b = 1, col = "grey", lty = 2)
+
+# Add legend
+
+legend("bottomright",
+legend = c(
+paste("Logistic Regression:", round(logistic_test_auc, 4)),
+paste("LDA:", round(lda_test_auc, 4)),
+paste("Decision Tree:", round(tree_test_auc, 4)),
+paste("Deep Neural Network:", round(dnn_test_auc, 4))),
+col = c("purple", "darkblue", "darkred", "darkgreen"),
+lwd = 2,
+cex = 0.8)
+
+# Section 11: REPRODUCIBILITY
+
+# Check R version
+
+R.version.string
+
+# Check package versions
+
+packageVersion("MASS")
+packageVersion("pROC")
+packageVersion("rpart")
+packageVersion("rpart.plot")
+packageVersion("keras3")
+packageVersion("tensorflow")
+
+# Display session information
+
+sessionInfo()
+
+# Save session information
+
+capture.output(sessionInfo(),
+file = "session_info.txt")

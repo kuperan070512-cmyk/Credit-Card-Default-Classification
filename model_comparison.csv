@@ -1,0 +1,5 @@
+"Model","Accuracy","Sensitivity","Specificity","Balanced_Accuracy","AUC"
+"Logistic Regression",81.6,33.99,95.12,64.55,0.7552
+"LDA",81.57,36.25,94.44,65.34,0.7525
+"Decision Tree",81.62,32.33,95.61,63.97,0.682
+"Deep Neural Network",81.57,32.71,95.44,64.07,0.7722
