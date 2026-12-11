@@ -542,3 +542,179 @@ print.auc = TRUE,
 identity = TRUE,
 identity.col = "green",
 identity.lty = 2)
+
+# Section 9: DEEP NEURAL NETWORK
+
+# Convert predictors into numerical matrices
+
+x_train <- model.matrix(default ~ ., data = train)[, -1]
+x_validation <- model.matrix(default ~ ., data = validation)[, -1]
+x_test <- model.matrix(default ~ ., data = test)[, -1]
+
+# Convert response variable into numeric values
+
+y_train <- as.numeric(as.character(train$default))
+y_validation <- as.numeric(as.character(validation$default))
+y_test <- as.numeric(as.character(test$default))
+
+# Check predictor dimensions
+
+dim(x_train)
+dim(x_validation)
+dim(x_test)
+
+# Check response variables
+
+table(y_train)
+table(y_validation)
+table(y_test)
+
+# Standardise training predictors
+
+x_train_scaled <- scale(x_train)
+
+# Store training means and standard deviations
+
+train_mean <- attr(x_train_scaled, "scaled:center")
+train_sd <- attr(x_train_scaled, "scaled:scale")
+
+# Standardise validation predictors
+
+x_validation_scaled <- scale(x_validation,center = train_mean, scale = train_sd)
+
+# Standardise testing predictors
+
+x_test_scaled <- scale(x_test, center = train_mean, scale = train_sd)
+
+# Check column means
+
+round(colMeans(x_train_scaled), 4)
+
+# Check standard deviations
+
+round(apply(x_train_scaled, 2, sd), 4)
+
+# Check missing values
+
+sum(is.na(x_train_scaled))
+sum(is.na(x_validation_scaled))
+sum(is.na(x_test_scaled))
+
+install.packages("keras3")
+keras3::install_keras(backend = "tensorflow")
+library(keras3)
+
+# Build deep neural network
+
+set_random_seed(6100)
+
+dnn_model <- keras_model_sequential(input_shape = c(35)) |>
+layer_dense(units = 32, activation = "relu") |>
+layer_dense(units = 16, activation = "relu") |>
+layer_dense(units = 1, activation = "sigmoid")
+
+# View model structure
+
+summary(dnn_model)
+
+# Compile neural network
+
+dnn_model |> compile(
+optimizer = optimizer_adam(learning_rate = 0.001),
+loss = "binary_crossentropy",
+metrics = c("accuracy"))
+
+# Early stopping to reduce overfitting
+
+early_stop <- callback_early_stopping(
+monitor = "val_loss",
+patience = 5,
+restore_best_weights = TRUE)
+
+# Train neural network
+
+set_random_seed(6100)
+
+history <- dnn_model |> fit( x = x_train_scaled,
+y = y_train,
+epochs = 50,
+batch_size = 64,
+validation_data = list(x_validation_scaled, y_validation), callbacks = list(early_stop), verbose = 1)
+
+# Save trained neural network
+
+keras3::save_model(dnn_model, "dnn_model.keras")
+
+# Save training history
+
+saveRDS(history, "dnn_history.rds")
+
+# Plot training history
+
+plot(history)
+
+# Predict default probabilities
+
+dnn_prob <- as.numeric(predict(dnn_model, x_validation_scaled))
+head(dnn_prob)
+
+# Convert probabilities into predicted classes
+
+dnn_pred <- ifelse(dnn_prob >= 0.5, 1, 0)
+
+# Confusion matrix
+
+dnn_cm <- table(Actual = y_validation, Predicted = dnn_pred)
+dnn_cm
+
+# Extract confusion matrix values
+
+TN <- dnn_cm[1, 1]
+FP <- dnn_cm[1, 2]
+FN <- dnn_cm[2, 1]
+TP <- dnn_cm[2, 2]
+
+# Performance metrics
+
+dnn_accuracy <- (TP + TN) / sum(dnn_cm)
+dnn_sensitivity <- TP / (TP + FN)
+dnn_specificity <- TN / (TN + FP)
+dnn_balanced <- (dnn_sensitivity + dnn_specificity) / 2
+
+# Display results
+
+round(dnn_accuracy * 100, 2)
+round(dnn_sensitivity * 100, 2)
+round(dnn_specificity * 100, 2)
+round(dnn_balanced * 100, 2)
+
+# Neural network ROC curve and AUC
+
+dnn_roc <- roc(y_validation, dnn_prob, levels = c(0, 1), direction = "<")
+dnn_auc <- auc(dnn_roc)
+dnn_auc
+
+# Plot neural network ROC curve
+
+plot(1 - dnn_roc$specificities,
+dnn_roc$sensitivities,
+type = "l",
+main = "ROC Curve for Deep Neural Network",
+xlab = "1 - Specificity",
+ylab = "Sensitivity",
+col = "darkgreen",
+lwd = 2,
+xlim = c(0, 1),
+ylim = c(0, 1))
+abline(a = 0, b = 1, col = "green", lty = 2)
+text(0.6, 0.45, labels = sprintf("AUC: %.4f", dnn_auc),
+col = "darkgreen")
+
+# Final validation results
+
+dnn_cm
+round(dnn_accuracy * 100, 2)
+round(dnn_sensitivity * 100, 2)
+round(dnn_specificity * 100, 2)
+round(dnn_balanced * 100, 2)
+round(as.numeric(dnn_auc), 4)
